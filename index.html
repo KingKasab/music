@@ -1,2 +1,178 @@
-<title>music</title>
-<audio controls preload="none" src="v1.mp3"></audio>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0b12">
+<title>DJ Mix · KASAB</title>
+<style>
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  color: #f5efff;
+  background: #0d0b12;
+  --accent: #d5b4ff;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: radial-gradient(ellipse at 50% 12%, #29183d, transparent 65%);
+}
+main {
+  width: min(100%, 520px);
+  overflow: hidden;
+  border: 1px solid #463654;
+  border-radius: 26px;
+  background: #15111d;
+  box-shadow: 0 25px 100px #0009;
+}
+.art {
+  height: clamp(195px, 34vh, 300px);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 80%, #603094, transparent 68%),
+              linear-gradient(130deg, #251538, #100e21 60%, #22265b);
+  border-bottom: 1px solid #463654;
+}
+.record {
+  width: clamp(150px, 43vw, 228px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #9a72bb;
+  box-shadow: 0 16px 42px #000b;
+  background:
+    conic-gradient(from 20deg, transparent, #cf9eff55, transparent 27%, transparent 48%, #8c97ee61, transparent 80%),
+    repeating-radial-gradient(circle, #171320 0 3px, #3c304b 4px, #171320 5px 7px);
+  animation: spin 13s linear infinite paused;
+}
+.playing .record { animation-play-state: running; }
+.record i {
+  width: 34%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle, #171320 0 6%, transparent 7%),
+              linear-gradient(155deg, #f3a6ff, #6635af 70%, #b78cff);
+  box-shadow: 0 0 0 3px #21172d;
+}
+@keyframes spin { to { transform: rotate(1turn); } }
+@media (prefers-reduced-motion: reduce) { .record { animation: none; } }
+.panel { padding: clamp(20px, 6vw, 34px); }
+h1 { margin: 4px 0 24px; font-size: clamp(34px, 7vw, 52px); line-height: 1; letter-spacing: -.06em; }
+.artist { color: var(--accent); font: 700 12px ui-monospace, monospace; letter-spacing: .22em; }
+audio { width: 100%; display: block; }
+.controls[hidden] { display: none; }
+input[type=range] { width: 100%; margin: 0; accent-color: var(--accent); cursor: pointer; }
+input:disabled { opacity: .55; cursor: default; }
+.times { display: flex; justify-content: space-between; color: #c9bdd5; font: 12px ui-monospace, monospace; margin: 7px 0 18px; }
+.transport { display: flex; align-items: center; justify-content: center; gap: 12px; }
+button {
+  cursor: pointer;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 100px;
+  border: 1px solid #534267;
+  background: #241a30;
+  color: inherit;
+  font: 650 13px system-ui, sans-serif;
+}
+button:hover { background: #372547; }
+button:disabled { opacity: .55; cursor: default; }
+#toggle { min-height: 56px; min-width: 106px; color: #170c25; background: var(--accent); font-size: 16px; }
+#toggle:hover { background: #e7d1ff; }
+:focus-visible { outline: 2px solid #ebd5ff; outline-offset: 4px; }
+#status { margin: 16px 0 0; color: #f3bedd; font-size: 14px; }
+#status:empty { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <div class="art" aria-hidden="true"><div class="record"><i></i></div></div>
+  <section class="panel" aria-label="Audio player">
+    <div class="artist">KASAB</div>
+    <h1>DJ Mix</h1>
+    <audio id="mix" controls preload="metadata" src="./v1.mp3"></audio>
+    <div class="controls" id="controls" hidden>
+      <input id="position" type="range" min="0" max="1" value="0" step="0.1" aria-label="Playback position" disabled>
+      <div class="times"><span id="elapsed">0:00</span><span id="duration">––:––</span></div>
+      <div class="transport">
+        <button id="back" type="button" aria-label="Back 15 seconds" disabled>−15 s</button>
+        <button id="toggle" type="button">▶ Play</button>
+        <button id="forward" type="button" aria-label="Forward 15 seconds" disabled>+15 s</button>
+      </div>
+      <p id="status" role="status"></p>
+    </div>
+  </section>
+</main>
+<script>
+const audio = document.getElementById('mix');
+const controls = document.getElementById('controls');
+const position = document.getElementById('position');
+const toggle = document.getElementById('toggle');
+const back = document.getElementById('back');
+const forward = document.getElementById('forward');
+const elapsed = document.getElementById('elapsed');
+const duration = document.getElementById('duration');
+const status = document.getElementById('status');
+
+function formatTime(seconds) {
+  const whole = Math.floor(seconds);
+  return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+}
+
+function updatePosition() {
+  const canSeek = Number.isFinite(audio.duration) && audio.duration > 0;
+  position.disabled = back.disabled = forward.disabled = !canSeek;
+  position.max = canSeek ? audio.duration : 1;
+  position.value = audio.currentTime;
+  position.setAttribute('aria-valuetext', formatTime(audio.currentTime));
+  elapsed.textContent = formatTime(audio.currentTime);
+  duration.textContent = canSeek ? formatTime(audio.duration) : '––:––';
+}
+
+function updatePlayback() {
+  const playing = !audio.paused && !audio.ended;
+  toggle.textContent = playing ? '❚❚ Pause' : '▶ Play';
+  document.body.classList.toggle('playing', playing);
+}
+
+toggle.addEventListener('click', async () => {
+  if (!audio.paused) {
+    audio.pause();
+    return;
+  }
+  status.textContent = '';
+  try {
+    await audio.play();
+  } catch (error) {
+    if (error.name !== 'AbortError') {
+      status.textContent = 'Couldn’t play the mix. Refresh to try again.';
+    }
+  }
+});
+position.addEventListener('input', () => { audio.currentTime = Number(position.value); });
+back.addEventListener('click', () => { audio.currentTime = Math.max(0, audio.currentTime - 15); });
+forward.addEventListener('click', () => { audio.currentTime = Math.min(audio.duration, audio.currentTime + 15); });
+for (const event of ['loadedmetadata', 'durationchange', 'timeupdate']) {
+  audio.addEventListener(event, updatePosition);
+}
+for (const event of ['play', 'pause', 'ended']) {
+  audio.addEventListener(event, updatePlayback);
+}
+audio.addEventListener('error', () => {
+  status.textContent = 'Couldn’t load the mix. Check that v1.mp3 is beside index.html.';
+});
+updatePosition();
+updatePlayback();
+audio.hidden = true;
+audio.style.display = 'none';
+controls.hidden = false;
+</script>
+</body>
+</html>
